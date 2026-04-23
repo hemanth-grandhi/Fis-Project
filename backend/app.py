@@ -3,7 +3,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, render_template, request, redirect, url_for, session, g
+from flask import Flask, render_template, request, redirect, url_for, session, g, send_from_directory
 
 from config.config import DATABASE, HOST, PORT, SECRET_KEY
 
@@ -39,6 +39,14 @@ def close_connection(exception):
     db = getattr(g, '_database', None)
     if db is not None:
         db.close()
+
+@app.errorhandler(404)
+def static_image_fallback(error):
+    requested_path = request.path[len('/static/'):] if request.path.startswith('/static/') else ''
+    fallback_path = STATIC_DIR / 'images' / requested_path
+    if request.path.startswith('/static/') and fallback_path.is_file():
+        return send_from_directory(STATIC_DIR / 'images', requested_path)
+    return 'Not Found', 404
 
 def init_db():
     with app.app_context():

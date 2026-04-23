@@ -11,7 +11,7 @@
             font-family: 'Segoe UI', Arial, sans-serif;
         }
         .bg-image {
-            background-image: url("{{ url_for('static', filename='images/background.jpg') }}");
+            background-image: url("{{ url_for('static', filename='background.jpg') }}");
             background-size: cover;
             background-position: center;
             height: 100%;
@@ -118,7 +118,7 @@
         <div style="display: flex; flex-direction: column; align-items: center;">
             <div class="login-box">
                 <div class="logo">
-                     <img src="{{ url_for('static', filename='images/logo.png') }}" alt="University Logo" style="height: 60px;">
+                     <img src="{{ url_for('static', filename='logo.png') }}" alt="University Logo" style="height: 60px;">
                 </div>
                 <h2>Sign in</h2>
                 <form action="/login" method="POST">
