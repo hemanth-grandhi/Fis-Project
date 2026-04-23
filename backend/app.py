@@ -1,16 +1,36 @@
-import sqlite3
-from flask import Flask, render_template, request, redirect, url_for, session, g
 import os
+import sqlite3
 from datetime import datetime
-from config.config import SECRET_KEY, DATABASE, DEBUG, HOST, PORT
+from pathlib import Path
 
-app = Flask(__name__, template_folder='../frontend/templates', static_folder='../frontend/static')
-app.secret_key = SECRET_KEY
+from flask import Flask, render_template, request, redirect, url_for, session, g
+
+from config.config import DATABASE, HOST, PORT, SECRET_KEY
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+TEMPLATE_DIR = BASE_DIR / 'frontend' / 'templates'
+STATIC_DIR = BASE_DIR / 'frontend' / 'static'
+DATABASE_PATH = Path(DATABASE).resolve()
+
+def env_flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.lower() in {'1', 'true', 'yes', 'on'}
+
+app = Flask(
+    __name__,
+    template_folder=str(TEMPLATE_DIR),
+    static_folder=str(STATIC_DIR)
+)
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', SECRET_KEY)
+app.config['DEBUG'] = env_flag('FLASK_DEBUG', False)
 
 def get_db():
     db = getattr(g, '_database', None)
     if db is None:
-        db = g._database = sqlite3.connect(DATABASE)
+        DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        db = g._database = sqlite3.connect(DATABASE_PATH)
         db.row_factory = sqlite3.Row
     return db
 
@@ -22,6 +42,7 @@ def close_connection(exception):
 
 def init_db():
     with app.app_context():
+        DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
         db = get_db()
         cursor = db.cursor()
         cursor.execute('''
@@ -109,6 +130,9 @@ def dashboard():
                            total_passwords=total_passwords,
                            records=records)
 
+init_db()
+
 if __name__ == '__main__':
-    init_db()
-    app.run(debug=DEBUG, host=HOST, port=PORT)
+    port = int(os.environ.get('PORT', PORT))
+    host = os.environ.get('HOST', HOST)
+    app.run(debug=app.config['DEBUG'], host=host, port=port)
